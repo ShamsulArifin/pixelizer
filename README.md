@@ -6,6 +6,8 @@ A browser-based tool for pixelating and color-grading the textures on 3D models 
 
 The interface follows Puck's Pixelizer: a large **3D Preview** with **Texture Preview** beneath it on the left, settings in two columns on the right, and the **Export All · Export on All · Export · Apply on All · Apply & view** button row along the bottom. The original 11-slot themes drive the beige pixel-styled UI.
 
+Drag the divider between the preview column and the settings to resize them, and the divider between the **3D Preview** and **Texture Preview** to change their heights (the 3D viewer re-renders automatically).
+
 A **START HERE — Quick Guide** panel at the top of the settings explains the four-step workflow and which models/textures give the best result. **Simple mode** (on by default) shows only the essential controls; click the mode button in the header to reveal all advanced panels (Color, Blur, Preview, Theme Editor, Background/Skybox, Hotkeys).
 
 ## Run

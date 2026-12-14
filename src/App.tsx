@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import JSZip from 'jszip'
 import { CameraBar, ExportBar } from './components/Toolbar'
 import { MaterialPanel, HelpPanel, ThemePanel, BackgroundPanel } from './components/SidePanels'
@@ -62,6 +62,8 @@ function download(blob: Blob, name: string): void {
 
 export default function App() {
   const containerRef = useRef<HTMLDivElement>(null)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const leftColumnRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<Viewer3D | null>(null)
   const processorRef = useRef<Processor | null>(null)
   const timerRef = useRef<number | undefined>(undefined)
@@ -91,8 +93,42 @@ export default function App() {
   const [clipNames, setClipNames] = useState<string[]>([])
   const [recolorOpen, setRecolorOpen] = useState(false)
   const [simpleMode, setSimpleMode] = useState(true)
+  const [leftWidth, setLeftWidth] = useState(42)
+  const [previewHeight, setPreviewHeight] = useState<number | null>(null)
 
   const t = useCallback((text: string) => translate(lang, text), [lang])
+
+  const startColumnResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    const rect = workspaceRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const move = (e: PointerEvent) => {
+      const percent = ((e.clientX - rect.left) / rect.width) * 100
+      setLeftWidth(Math.max(25, Math.min(70, percent)))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  const startPreviewResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    const rect = leftColumnRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const start = previewHeight ?? event.currentTarget.previousElementSibling?.getBoundingClientRect().height ?? rect.height * 0.6
+    const move = (e: PointerEvent) => {
+      setPreviewHeight(Math.max(150, Math.min(rect.height - 170, start + e.clientY - event.clientY)))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   const refreshSlots = useCallback(() => {
     const viewer = viewerRef.current
@@ -491,8 +527,10 @@ export default function App() {
         />
       </header>
 
-      <div className="workspace">
-        <div className="left-column">
+      <div className="workspace" ref={workspaceRef}
+        style={{ gridTemplateColumns: `${leftWidth}% 7px 1fr` }}>
+        <div className="left-column" ref={leftColumnRef}
+          style={previewHeight ? { gridTemplateRows: `${previewHeight}px 7px auto` } : undefined}>
           <section className="panel preview-panel">
             <div className="panel-bar">3D Preview</div>
             <div className="viewport-wrap">
@@ -503,6 +541,8 @@ export default function App() {
               </div>
             </div>
           </section>
+          <div className="resize-handle vertical" onPointerDown={startPreviewResize}
+            title="Drag to resize the 3D and texture previews" />
           <TexturePreview
             getCanvas={getPreviewCanvas}
             getSourceCanvas={getSourcePreviewCanvas}
@@ -517,6 +557,8 @@ export default function App() {
           />
         </div>
 
+        <div className="resize-handle horizontal" onPointerDown={startColumnResize}
+          title="Drag to resize the preview and settings columns" />
         <div className="right-column">
           <div className="settings-column">
             <GuidePanel advanced={!simpleMode} />
